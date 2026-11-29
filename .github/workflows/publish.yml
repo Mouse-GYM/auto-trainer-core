@@ -13,7 +13,7 @@ jobs:
 
   build:
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       # PyPI and TestPyPI reject local version labels, which builds between tags otherwise carry (+g<hash>)
       SETUPTOOLS_SCM_OVERRIDES_FOR_AUTO_TRAINER_CORE: '{local_scheme = "no-local-version"}'
