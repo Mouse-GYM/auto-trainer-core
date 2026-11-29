@@ -130,14 +130,8 @@ class MockedEventManager(EventManager, mock.MagicMock):
 @pytest.fixture()
 def mock_event_manager(monkeypatch, _check_threads) -> Iterator[MockedEventManager]:
     real_manager = event_manager.EventManager
-    real_post_api_event = real_manager.post_api_event
-    real_post_event_content = real_manager.post_event_content
     m_event_mgr = mock.MagicMock(spec=real_manager)
     m_event_mgr.default.return_value = m_event_mgr
-    m_event_mgr.post_api_event.side_effect = lambda *args, **kwargs: real_post_api_event(m_event_mgr, *args, **kwargs)
-    m_event_mgr.post_event_content.side_effect = (
-        lambda *args, **kwargs: real_post_event_content(m_event_mgr, *args, **kwargs)
-    )
     # patch "default" function on real manager class:
     monkeypatch.setattr(real_manager, "default", mock.MagicMock(side_effect=lambda: m_event_mgr))
     # so that modules having already import the class, and using the default() function,

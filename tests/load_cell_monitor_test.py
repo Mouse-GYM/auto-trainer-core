@@ -6,6 +6,7 @@ import pytest
 
 
 from autotrainer.core import LoadCellMonitor
+from autotrainer.core.event import EventKind
 from autotrainer.core.testing import get_current_simulate_perf_now, increase_simulate_perf_now
 
 
@@ -154,3 +155,14 @@ def test_engaged_is_synced_with_base_detector(load_cell_monitor):
     assert load_cell_monitor._is_engaged
     load_cell_monitor.is_engaged = False
     assert not load_cell_monitor._is_engaged
+
+
+def test_engaged_event_keeps_monitor_timing(mock_event_manager, load_cell_monitor):
+    load_cell_monitor.is_engaged = True
+
+    posted = [call.args[0] for call in mock_event_manager.post_event.call_args_list
+              if call.args[0].kind == EventKind.loadCellEngagedChanged]
+    assert len(posted) == 1
+    assert posted[0].context == {"is_engaged": True}
+    # The fresh monitor's _index, not build_event's own time.perf_counter_ns() stamp.
+    assert posted[0].index == 0

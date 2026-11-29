@@ -4,7 +4,7 @@ import pytest
 
 import time
 
-from autotrainer.api import ApiEventKind
+from autotrainer.core.event import EventKind
 
 from autotrainer.core import LoadCellMonitor, get_perf_now
 from autotrainer.core.analysis.animal_thrash_alarm import AnimalThrashAlarm
@@ -104,20 +104,20 @@ def test_it_engages_disengages_with_aggr_delay(
     assert tot_dur == AlmostEqualFloat(aggr_delay / 2), "duration before animal thrash engage"
     # NB: tot_dur ~= aggr_delay / 2, given using default 50%
     time.sleep(0.001)  # give small extra time to daemon thread: it sets is_engaged before sending the API event,
-    assert has_api_event_kind(ApiEventKind.alarmChanged)
+    assert has_api_event_kind(EventKind.alarmChanged)
     mock_event_manager.reset_mock()
-    assert not has_api_event_kind(ApiEventKind.alarmChanged)
+    assert not has_api_event_kind(EventKind.alarmChanged)
     # now disable load-cell thrash:
     mon.event_disengaged.clear()
     load_cell.thrashing_detected = False
     while mon.is_engaged:
-        assert not has_api_event_kind(ApiEventKind.alarmChanged)
+        assert not has_api_event_kind(EventKind.alarmChanged)
         mon.event_check_done.clear()
         mock_get_perf_now.increase_simulate_perf_now(1)
         assert mon.event_check_done.wait(5)
     assert not mon.is_engaged
     time.sleep(0.001)  # give small extra time to daemon thread: it sets is_engaged before sending the API event,
     # so this must be quite enough for it (see above next_delay forced to very small) to do that here.
-    assert has_api_event_kind(ApiEventKind.alarmChanged)
+    assert has_api_event_kind(EventKind.alarmChanged)
     engaged_dur = mon.get_engaged_age()
     assert abs(engaged_dur - aggr_delay / 2) < 2

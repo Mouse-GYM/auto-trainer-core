@@ -1,3 +1,4 @@
+from dataclasses import replace
 from math import floor
 from datetime import datetime
 from typing import List
@@ -6,7 +7,7 @@ import numpy
 
 from .. import get_verbose_logger
 from .detector import BaseDetector
-from autotrainer.api import ApiEventKind
+from autotrainer.core.event import EventKind, IsEngagedContext, build_event
 from ..configuration.headbar_pressure_config import HeadbarPressureConfiguration
 
 logger = get_verbose_logger(__name__)
@@ -78,10 +79,9 @@ class HeadbarPressureMonitor(BaseDetector[HeadbarPressureConfiguration]):
 
     def _custom_set_is_engaged(self, engaged: bool):
         super()._custom_set_is_engaged(engaged)
-        self._event_manager.post_event_content(
-            ApiEventKind.headbarPressureEngagedChanged,
-            data=dict(is_engaged=engaged),
-            when=datetime.fromtimestamp(self._last_when), index=self._last_index)
+        self._event_manager.post_event(replace(
+            build_event(EventKind.headbarPressureEngagedChanged, IsEngagedContext(is_engaged=engaged)),
+            when=datetime.fromtimestamp(self._last_when), index=self._last_index))
 
     def update(self, values: List[float], when: float = 0.0, index: int = 0) -> bool:
         self._values = numpy.append(self._values, values)

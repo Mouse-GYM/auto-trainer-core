@@ -5,7 +5,7 @@ from collections import deque
 from functools import partial
 from typing import Optional, List
 
-from autotrainer.api import ApiDetectorKind
+from autotrainer.core.event import DetectorKind
 from autotrainer.core import get_perf_now
 from autotrainer.core.analysis.detector import BaseDetector
 from autotrainer.core.configuration.audio_thrash_config import AudioSpectrumThrashMonitorConfig
@@ -18,7 +18,7 @@ logger = get_verbose_logger(__name__)
 class AudioSpectrumThrashMonitor(BaseDetector[AudioSpectrumThrashMonitorConfig]):
 
     config_cls = AudioSpectrumThrashMonitorConfig
-    detector_api_kind = ApiDetectorKind.audioThrash
+    detector_api_kind = DetectorKind.audioThrash
 
     def __init__(
         self,

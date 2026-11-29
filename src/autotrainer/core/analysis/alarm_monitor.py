@@ -2,7 +2,7 @@ import dataclasses
 import enum
 from typing import Callable, Union
 
-from autotrainer.api import ApiAlarmKind
+from autotrainer.core.event import AlarmKind
 
 from autotrainer.core.analysis.alarm_detector import AlarmDetector
 from autotrainer.core.configuration.alarm_detector import AlarmDetectorConfig
@@ -32,18 +32,18 @@ AlarmDetectorNameT = Union[str, EmergencyReason]
 
 
 _map_emergency_reason_2_api_alarm_kind = {
-    EmergencyReason.ANIMAL_EVASION: ApiAlarmKind.animalEvasion,
-    EmergencyReason.MOUSE_THRASHING: ApiAlarmKind.thrashing,
-    EmergencyReason.IN_CAGE_AFTER_EXIT_TUNNEL: ApiAlarmKind.animalMissing,
-    EmergencyReason.GLOBAL_ANIMAL_PRESENCE: ApiAlarmKind.animalImmobile,
-    EmergencyReason.DEVICE_COMM_ERROR: ApiAlarmKind.deviceCommunication,
-    EmergencyReason.SYSTEM_FAULT: ApiAlarmKind.systemFault,
-    EmergencyReason.SYSTEM_MAINTENANCE: ApiAlarmKind.systemMaintenance,
-    EmergencyReason.DOORS_OPEN: ApiAlarmKind.externalDoors,
+    EmergencyReason.ANIMAL_EVASION: AlarmKind.animalEvasion,
+    EmergencyReason.MOUSE_THRASHING: AlarmKind.thrashing,
+    EmergencyReason.IN_CAGE_AFTER_EXIT_TUNNEL: AlarmKind.animalMissing,
+    EmergencyReason.GLOBAL_ANIMAL_PRESENCE: AlarmKind.animalImmobile,
+    EmergencyReason.DEVICE_COMM_ERROR: AlarmKind.deviceCommunication,
+    EmergencyReason.SYSTEM_FAULT: AlarmKind.systemFault,
+    EmergencyReason.SYSTEM_MAINTENANCE: AlarmKind.systemMaintenance,
+    EmergencyReason.DOORS_OPEN: AlarmKind.externalDoors,
 }
 
 
-def emergency_reason_2_api_alarm_kind(reason: EmergencyReason) -> ApiAlarmKind:
+def emergency_reason_2_api_alarm_kind(reason: EmergencyReason) -> AlarmKind:
     return _map_emergency_reason_2_api_alarm_kind[reason]
 
 

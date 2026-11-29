@@ -320,7 +320,7 @@ from .analysis import SensorAnalysis
 from .analysis import LoadCellMonitor, HeadbarPressureMonitor
 
 from .event.event_info import EventInfo
-from .event.api_event_plugin import EventManagerPlugin
+from .event.event_manager_plugin import EventManagerPlugin
 from .event.event_manager import EventManager
 
 

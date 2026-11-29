@@ -1,6 +1,6 @@
 
 
-from autotrainer.api import ApiAlarmKind
+from autotrainer.core.event import AlarmKind
 
 from autotrainer.core.analysis.alarm_detector import AlarmDetector
 from autotrainer.core.analysis.detector import GroupBaseDetector, BaseDetector
@@ -13,4 +13,4 @@ class AnimalEvasionAlarm(
 ):
 
     config_cls = AnimalEvasionAlarmConfig
-    alarm_api_kind = ApiAlarmKind.animalEvasion
+    alarm_api_kind = AlarmKind.animalEvasion

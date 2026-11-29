@@ -2,17 +2,16 @@ import math
 from typing import Optional
 
 import psutil
-from autotrainer.api import ApiDetectorKind
+from autotrainer.core.event import DetectorKind
 
 from autotrainer.core import PersistenceConfiguration, get_perf_now
 from autotrainer.core.analysis.detector import BaseDetector
 from autotrainer.core.configuration.free_disk_space_config import FreeDiskSpaceConfig
-from autotrainer.core.event import post_api_detector_event_content
 
 
 class FreeDiskSpaceDetector(BaseDetector[FreeDiskSpaceConfig]):
 
-    # detector_api_kind = ApiDetectorKind.lowFreeDiskSpace
+    # detector_api_kind = DetectorKind.lowFreeDiskSpace
     # manually handled in _check_state()
     config_cls = FreeDiskSpaceConfig
 
@@ -46,8 +45,7 @@ class FreeDiskSpaceDetector(BaseDetector[FreeDiskSpaceConfig]):
             engaged = usage.free / 2 ** 20 < cfg.min_limit_mb
         prev_engaged = self._is_engaged
         if engaged != prev_engaged:
-            post_api_detector_event_content(self._event_manager, ApiDetectorKind.lowFreeDiskSpace,
-                                            engaged, self._config.use)
+            self.post_detector_event(DetectorKind.lowFreeDiskSpace, engaged, self._config.use)
             self.is_engaged = engaged
         return None
 

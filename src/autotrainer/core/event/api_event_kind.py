@@ -1,5 +1,6 @@
+from .event_kind import EventKind
 
-from autotrainer.api import ApiEventKind
-
+# Pre-rename name, kept importable for a release or two.
+ApiEventKind = EventKind
 
 __all__ = ["ApiEventKind"]

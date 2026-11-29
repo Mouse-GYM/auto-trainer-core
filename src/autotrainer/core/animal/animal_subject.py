@@ -9,7 +9,7 @@ from tempfile import NamedTemporaryFile
 from typing import Optional, Dict, Any, List, Type
 from typing_extensions import Self
 
-from autotrainer.api.api_system_status import ApiAnimalStatus, ApiReachStatus
+from autotrainer.core.event import AnimalStatus, ReachStatus
 
 from .. import Offset3DTuple, get_verbose_logger
 
@@ -176,21 +176,21 @@ class AnimalSubject(_AnimalSubject):
 
         return animal
 
-    def to_api_status(self) -> ApiAnimalStatus:
-        return ApiAnimalStatus(
+    def to_api_status(self) -> AnimalStatus:
+        return AnimalStatus(
             identifier=self.id,
             name=self.name,
             dcs_send_x=self.pellet_x,
             dcs_send_y=self.pellet_y,
             dcs_send_z=self.pellet_z,
             target_y_limit=self.target_y_limit,
-            reach_status_total=ApiReachStatus(
+            reach_status_total=ReachStatus(
                 pellets_presented=self.pellet_counts_total.presented,
                 pellets_consumed=self.pellet_counts_total.consumed,
                 reaches=self.pellet_counts_total.reaches,
                 successful_reaches=self.pellet_counts_total.success_reaches
             ),
-            reach_status_day=ApiReachStatus(
+            reach_status_day=ReachStatus(
                 pellets_presented=self.pellet_counts_day.presented,
                 pellets_consumed=self.pellet_counts_day.consumed,
                 reaches=self.pellet_counts_day.reaches,

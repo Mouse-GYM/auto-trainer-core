@@ -1,7 +1,7 @@
 
 from typing import List, Tuple, Optional
 
-from autotrainer.api import ApiAlarmKind
+from autotrainer.core.event import AlarmKind
 from autotrainer.core import get_perf_now
 from autotrainer.core.analysis.alarm_detector import AlarmDetector
 from autotrainer.core.analysis.audio_spectrum_monitor import AudioSpectrumThrashMonitor
@@ -12,7 +12,7 @@ from autotrainer.core.configuration.animal_thrash_config import AnimalThrashAlar
 class AnimalThrashAlarm(AlarmDetector[AnimalThrashAlarmConfig]):
 
     config_cls = AnimalThrashAlarmConfig
-    alarm_api_kind = ApiAlarmKind.thrashing
+    alarm_api_kind = AlarmKind.thrashing
 
     use_daemon = True
     default_timer_delay = 1

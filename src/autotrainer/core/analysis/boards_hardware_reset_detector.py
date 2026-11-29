@@ -2,7 +2,7 @@ import math
 
 from typing import Optional, Dict
 
-from autotrainer.api import ApiDetectorKind
+from autotrainer.core.event import DetectorKind
 
 from autotrainer.core.analysis.detector import BaseDetector
 from autotrainer.core.configuration.boards_hardware_reset_detector_config import BoardsHardwareResetDetectorConfig
@@ -11,7 +11,7 @@ from autotrainer.core.configuration.boards_hardware_reset_detector_config import
 class BoardsHardwareResetDetector(BaseDetector[BoardsHardwareResetDetectorConfig]):
 
     config_cls = BoardsHardwareResetDetectorConfig
-    detector_api_kind = ApiDetectorKind.boardUnexpectedReset
+    detector_api_kind = DetectorKind.boardUnexpectedReset
 
     def __init__(self):
         super().__init__()
