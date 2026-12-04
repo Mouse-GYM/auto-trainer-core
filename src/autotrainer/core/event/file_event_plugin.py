@@ -6,10 +6,19 @@ from typing import Optional, TextIO
 from ..logging import get_verbose_logger
 from ..project import ProjectInfo, ProjectInterval
 from .event_info import EventInfo
+from .event_kind import EventKind
 
 from .event_manager_plugin import EventManagerPlugin
 
 logger = get_verbose_logger(__name__)
+
+
+def _event_name(kind) -> str:
+    # Readers match this column by name (device-service EventFileRow.cs, analysis scripts), so it keeps the
+    # pre-rename class name; spelling it out also avoids Python 3.11+'s IntEnum.__str__, which is the number.
+    if isinstance(kind, EventKind):
+        return f"ApiEventKind.{kind.name}"
+    return str(kind)
 
 
 class FileEventPlugin(EventManagerPlugin):
@@ -57,7 +66,7 @@ class FileEventPlugin(EventManagerPlugin):
                 Time=info.when,
                 Index=info.index,
                 EventId=int(info.kind),
-                EventName=str(info.kind),
+                EventName=_event_name(info.kind),
                 Data=str(info.context),
                 Repeat=repeat_count,
             ))

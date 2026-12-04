@@ -1,6 +1,6 @@
 import enum
 
-from autotrainer.api import ApiAlarmKind
+from autotrainer.core.event import AlarmKind
 from .alarm_detector import AlarmDetector
 from .detector import GroupBaseDetector, BaseDetector
 
@@ -17,4 +17,4 @@ class SystemFaultReason(str, enum.Enum):
 class SystemFaultAlarm(GroupBaseDetector[SystemFaultConfig, BaseDetector], AlarmDetector[SystemFaultConfig]):
 
     config_cls = SystemFaultConfig
-    alarm_api_kind = ApiAlarmKind.systemFault
+    alarm_api_kind = AlarmKind.systemFault

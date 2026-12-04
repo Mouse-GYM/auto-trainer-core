@@ -1,6 +1,6 @@
 import math
 
-from autotrainer.api import ApiAlarmKind
+from autotrainer.core.event import AlarmKind
 from autotrainer.core import get_perf_now
 from autotrainer.core.analysis.alarm_detector import AlarmDetector
 from autotrainer.core.configuration.animal_presence_configuration import GlobalAnimalPresenceConfig
@@ -14,7 +14,7 @@ logger = get_verbose_logger(__name__)
 class GlobalAnimalPresenceAlarm(AlarmDetector[GlobalAnimalPresenceConfig]):
 
     config_cls = GlobalAnimalPresenceConfig
-    alarm_api_kind = ApiAlarmKind.animalImmobile
+    alarm_api_kind = AlarmKind.animalImmobile
 
     use_daemon = True
     default_timer_delay = 60

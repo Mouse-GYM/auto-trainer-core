@@ -8,10 +8,9 @@ from functools import partial
 from typing import Dict, Tuple, Optional, ClassVar, TypeVar, Type, Generic, List, Set, Callable
 
 import typing_extensions
-from autotrainer.api import ApiDetectorKind
+from autotrainer.core.event import DetectorKind, DetectorStatus, EventKind, build_event
 from autotrainer.core import ObservableObject, get_perf_now
 from autotrainer.core.configuration.detector import DetectorConfig, GroupSubDetectorConfig
-from autotrainer.core.event import post_api_detector_event_content
 from autotrainer.core.event.event_manager import EventManager
 from autotrainer.core.helpers import has_kwarg
 from autotrainer.core.logging import get_verbose_logger
@@ -44,7 +43,7 @@ class BaseDetector(ObservableObject, Generic[DetectorConfigT]):
     default_timer_delay: Optional[float] = None
     need_explicit_check: bool = False
 
-    detector_api_kind: ClassVar[Optional[ApiDetectorKind]] = None
+    detector_api_kind: ClassVar[Optional[DetectorKind]] = None
     default_detector_enabled: ClassVar[bool] = True  # raw base detectors are always "enabled" by default
 
     def __init__(self, *, name: Optional[str] = None, config: Optional[DetectorConfigT] = None):
@@ -101,10 +100,11 @@ class BaseDetector(ObservableObject, Generic[DetectorConfigT]):
         if self._running:
             self.check_state(force=True)  # force check_state even if same config, but only if running.
 
-    def post_detector_event(self, detector_id: ApiDetectorKind, active: bool, enabled: Optional[bool] = None):
+    def post_detector_event(self, detector_id: DetectorKind, active: bool, enabled: Optional[bool] = None):
         if enabled is None:
             enabled = self._running
-        post_api_detector_event_content(self._event_manager, detector_id, active, enabled)
+        self._event_manager.post_event(build_event(
+            EventKind.detectorChanged, DetectorStatus(detector_id=detector_id, is_active=active, is_enabled=enabled)))
 
     @property
     def running(self):

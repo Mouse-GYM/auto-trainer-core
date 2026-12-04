@@ -9,7 +9,7 @@ from typing import Tuple, Deque, Optional, Union
 
 import numpy
 
-from autotrainer.api import ApiDetectorKind, ApiEventKind
+from autotrainer.core.event import DetectorKind, EventKind, IsEngagedContext, build_event
 
 from autotrainer.core.logging import get_verbose_logger
 
@@ -144,9 +144,9 @@ class LoadCellMonitor(BaseDetector[LoadCellConfiguration]):
             self._context = new_context
         # executing the event without the lock acquired:
         logger.verbose("new context: %s", new_context)
-        EventManager.default().post_event_content(
-            ApiEventKind.loadCellEngagedChanged, data=dict(is_engaged=is_engaged),
-            when=datetime.now() - timedelta(seconds=get_perf_now() - related_perf_c), index=self._index)
+        EventManager.default().post_event(dataclasses.replace(
+            build_event(EventKind.loadCellEngagedChanged, IsEngagedContext(is_engaged=is_engaged)),
+            when=datetime.now() - timedelta(seconds=get_perf_now() - related_perf_c), index=self._index))
         self.property_changed(LoadCellMonitor.IS_ENGAGED_PROPERTY, is_engaged, not is_engaged)
 
     @property
@@ -172,7 +172,7 @@ class LoadCellMonitor(BaseDetector[LoadCellConfiguration]):
             new_ctx.thrashing_last_disengaged_perf_c = perf_now
         self._context = new_ctx
         self.property_changed(self.IS_THRASHING_DETECTED_PROPERTY, value, prev)
-        self.post_detector_event(ApiDetectorKind.loadCellThrash, value)
+        self.post_detector_event(DetectorKind.loadCellThrash, value)
 
     def load_configuration(self, configuration: LoadCellConfiguration):
         # force the on_property_changed event too (if new value differs) :

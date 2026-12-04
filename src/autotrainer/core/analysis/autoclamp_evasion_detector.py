@@ -1,6 +1,6 @@
 from typing import Optional
 
-from autotrainer.api import ApiDetectorKind
+from autotrainer.core.event import DetectorKind
 
 from autotrainer.core.analysis.detector import BaseDetector
 from autotrainer.core.analysis.load_cell_monitor import LoadCellMonitor
@@ -13,7 +13,7 @@ class AutoClampEvasionDetector(BaseDetector[AutoClampEvasionDetectorConfig]):
     PELLETS_CONSUMED = "pellets_consumed"  # under autoclamp evasion conditions
 
     config_cls = AutoClampEvasionDetectorConfig
-    detector_api_kind = ApiDetectorKind.animalAutoClampEvasion
+    detector_api_kind = DetectorKind.animalAutoClampEvasion
 
     def __init__(self, *, loadcell_detector: LoadCellMonitor, headbar_detector: HeadbarPressureMonitor):
         super().__init__()

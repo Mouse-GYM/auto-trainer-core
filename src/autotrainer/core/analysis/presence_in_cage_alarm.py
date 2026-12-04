@@ -1,6 +1,6 @@
 from typing import Optional
 
-from autotrainer.api import ApiAlarmKind
+from autotrainer.core.event import AlarmKind
 from autotrainer.core import get_perf_now
 from autotrainer.core.analysis.alarm_detector import AlarmDetector
 from autotrainer.core.configuration.presence_in_cage_config import PresenceInCageAlarmConfig
@@ -15,7 +15,7 @@ logger = get_verbose_logger(__name__)
 class PresenceInCageAlarm(AlarmDetector[PresenceInCageAlarmConfig]):
 
     config_cls = PresenceInCageAlarmConfig
-    alarm_api_kind = ApiAlarmKind.animalMissing
+    alarm_api_kind = AlarmKind.animalMissing
     use_daemon = True
     default_timer_delay = 60
 

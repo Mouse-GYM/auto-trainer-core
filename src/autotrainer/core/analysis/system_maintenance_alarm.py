@@ -2,7 +2,7 @@ from typing import Optional
 
 from datetime import date, datetime, timedelta
 
-from autotrainer.api import ApiDetectorKind, ApiAlarmKind
+from autotrainer.core.event import DetectorKind, AlarmKind
 
 from autotrainer.core.logging import get_verbose_logger
 from .alarm_detector import AlarmDetector
@@ -21,7 +21,7 @@ class SystemMaintenanceAlarm(AlarmDetector[SystemMaintenanceConfig]):
     # 3) cage-need-clean
 
     config_cls = SystemMaintenanceConfig
-    alarm_api_kind = ApiAlarmKind.systemMaintenance
+    alarm_api_kind = AlarmKind.systemMaintenance
 
     use_daemon = True
     default_timer_delay = 60  # do really not need precise, but once every minute is quite good.
@@ -50,7 +50,7 @@ class SystemMaintenanceAlarm(AlarmDetector[SystemMaintenanceConfig]):
         prev, self._max_pellet_loaded_engaged = self._max_pellet_loaded_engaged, value
         self._on_property_changed(self.MAX_PELLET_LOADED_ENGAGED, value, prev)
         if value != prev:
-            self.post_detector_event(ApiDetectorKind.pelletRefillCountExceeded, value, self._config.use_max_pellet_loaded)
+            self.post_detector_event(DetectorKind.pelletRefillCountExceeded, value, self._config.use_max_pellet_loaded)
             self.check_state()
 
     @property
@@ -62,7 +62,7 @@ class SystemMaintenanceAlarm(AlarmDetector[SystemMaintenanceConfig]):
         prev, self._max_consecutive_failed_load_engaged = self._max_consecutive_failed_load_engaged, value
         self._on_property_changed(self.MAX_CONSECUTIVE_FAILED_LOAD_ENGAGED, value, prev)
         if value != prev:
-            self.post_detector_event(ApiDetectorKind.consecutivePelletLoadFailureExceeded, value,
+            self.post_detector_event(DetectorKind.consecutivePelletLoadFailureExceeded, value,
                                      self._config.use_max_consecutive_failed_load)
             self.check_state()
 
@@ -79,7 +79,7 @@ class SystemMaintenanceAlarm(AlarmDetector[SystemMaintenanceConfig]):
         prev, self._cage_need_clean_engaged = self._cage_need_clean_engaged, value
         self._on_property_changed(self.CAGE_NEED_CLEAN_ENGAGED, value, prev)
         if value != prev:
-            self.post_detector_event(ApiDetectorKind.cageCleaningRequired, value,
+            self.post_detector_event(DetectorKind.cageCleaningRequired, value,
                                      self._config.use_cage_need_clean)
             self.check_state()
 

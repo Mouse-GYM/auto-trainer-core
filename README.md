@@ -6,7 +6,8 @@ Major Elements
 * Observable object implementation
 * Common Protocols used to bridge different modules
 * General pub-sub notification hub implementation
-* Event manager for structured application event recording
+* Event manager for structured application event recording, and the event vocabulary it records (event kinds,
+  payload types, status types and `build_event`) in `autotrainer.core.event`
 * Enhanced multiprocessing shared array behavior
 * General "project" and animal subject data and management
 * Fundamental data analysis operations that may be used ro replay/reprocess data, not just in live capture

@@ -1,7 +1,7 @@
 import math
 from typing import Optional, Tuple, List
 
-from autotrainer.api import ApiDetectorKind
+from autotrainer.core.event import DetectorKind
 from autotrainer.core.configuration.pellet_misplaced_config import PelletMisplacedDetectorConfiguration
 
 from autotrainer.core.diamond_triangle_config import DiamondTriangleOffsetConfig
@@ -25,7 +25,7 @@ class PelletMisplacedDetector(BaseDetector[PelletMisplacedDetectorConfiguration]
     # NB: should be at least 2 times smaller than aggregate_duration, otherwise given we expire too old data
     # before checking the condition, we could always have the data set empty.
 
-    detector_api_kind = ApiDetectorKind.pelletMisplaced
+    detector_api_kind = DetectorKind.pelletMisplaced
 
     def __init__(self):
         super().__init__()

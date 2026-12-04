@@ -2,7 +2,7 @@ import dataclasses
 import math
 from typing import Optional, NamedTuple
 
-from autotrainer.api import ApiDetectorKind, ApiAlarmKind
+from autotrainer.core.event import DetectorKind, AlarmKind
 
 from autotrainer.core import get_perf_now
 from autotrainer.core.analysis.alarm_detector import AlarmDetector
@@ -29,8 +29,8 @@ ActiveDoors = {
 
 
 _door_2_api_detector_kind = {
-    FrontDoor: ApiDetectorKind.frontDoor,
-    SlidingDoor: ApiDetectorKind.slidingDoor,
+    FrontDoor: DetectorKind.frontDoor,
+    SlidingDoor: DetectorKind.slidingDoor,
 }
 
 
@@ -67,7 +67,7 @@ class ExternalDoorsAlarm(AlarmDetector[ExternalDoorsAlarmConfig]):
     CONFIG = BaseDetector.CONFIG
     config_cls = ExternalDoorsAlarmConfig
 
-    alarm_api_kind = ApiAlarmKind.externalDoors
+    alarm_api_kind = AlarmKind.externalDoors
 
     def __init__(self):
         super().__init__()

@@ -7,7 +7,8 @@ import pytest
 
 from autotrainer.core import PersistenceConfiguration
 from autotrainer.core.analysis.free_disk_space_detector import FreeDiskSpaceDetector
-from autotrainer.core.testing import increase_simulate_perf_now
+from autotrainer.core.event import DetectorKind, EventKind
+from autotrainer.core.testing import get_api_event_context, increase_simulate_perf_now
 
 
 @pytest.fixture(autouse=True)
@@ -68,6 +69,7 @@ def test_with_permission_error(
     assert det.is_engaged, "Does engage if get permission error"
     assert "Cannot check disk usage on" in caplog.text
     assert "this-is-denied" in caplog.text
+    assert get_api_event_context(EventKind.detectorChanged)["detector_id"] is DetectorKind.lowFreeDiskSpace
     m.side_effect = orig_usage
     det.config.min_limit_mb = -1
     det.check_state(force=True)

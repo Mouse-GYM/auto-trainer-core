@@ -4,7 +4,7 @@ from typing import Optional, List
 
 import pytest
 
-from autotrainer.api import ApiEventKind, ApiDetectorKind, ApiDetectorStatus, build_event
+from autotrainer.core.event import EventKind, DetectorKind, DetectorStatus, TrialStartedContext, build_event
 from autotrainer.core import EventManager, ProjectInfo, EventInfo, EventManagerPlugin
 from autotrainer.core.event.file_event_plugin import FileEventPlugin
 from autotrainer.core.event.logger_event_plugin import LoggerEventPlugin
@@ -95,7 +95,7 @@ def test_plugin_interface(event_manager, mock_plugin):
 
     assert mock_plugin.project == event_manager.project
 
-    next_event = EventInfo(kind=1, when=dt.datetime.now(), index=0)
+    next_event = EventInfo(kind=EventKind.unknown, when=dt.datetime.now(), index=0)
     event_manager.post_event(next_event)
 
     # So long as this method provides an accurate response (see docstring for this method), use it instead of some
@@ -135,36 +135,32 @@ def _wait_processed(event_manager, *, timeout: float=5):
     time.sleep(0.25)  # which should be quite enough for that to happen.
 
 
-def test_post_api_event_restamps_and_posts_context(event_manager, mock_plugin):
+def test_post_event_delivers_built_event_unchanged(event_manager, mock_plugin):
     event_manager.register_plugin(mock_plugin)
 
-    built = build_event(
-        ApiEventKind.trialStarted, {"session_id": "sess-1", "trial_id": 3, "reason": "NA"})
+    built = build_event(EventKind.trialStarted, TrialStartedContext(session_id="sess-1", trial_id=3, reason="NA"))
 
-    event_manager.post_api_event(built)
+    event_manager.post_event(built)
+    _wait_processed(event_manager)
+
+    # The plugin gets the built object itself, so when/index are the build-time stamps.
+    assert mock_plugin.last_event is built
+    assert built.context == {"session_id": "sess-1", "trial_id": 3, "reason": "NA"}
+
+
+def test_built_dataclass_context_reaches_plugins_as_dict(event_manager, mock_plugin):
+    event_manager.register_plugin(mock_plugin)
+
+    status = DetectorStatus(
+        detector_id=DetectorKind.lowFreeDiskSpace, is_active=True, is_enabled=True)
+    event_manager.post_event(build_event(EventKind.detectorChanged, status))
     _wait_processed(event_manager)
 
     posted = mock_plugin.last_event
-    assert posted.kind == ApiEventKind.trialStarted
-    assert posted.context == {"session_id": "sess-1", "trial_id": 3, "reason": "NA"}
-    # when/index are re-stamped by post_event_content, not reused from the built dict.
-    assert posted.when is not built["when"]
-    assert posted.index != built["index"]
-
-
-def test_post_api_event_normalizes_dataclass_context(event_manager, mock_plugin):
-    event_manager.register_plugin(mock_plugin)
-
-    status = ApiDetectorStatus(
-        detector_id=ApiDetectorKind.lowFreeDiskSpace, is_active=True, is_enabled=True)
-    event_manager.post_api_event(build_event(ApiEventKind.detectorChanged, status))
-    _wait_processed(event_manager)
-
-    posted = mock_plugin.last_event
-    assert posted.kind == ApiEventKind.detectorChanged
+    assert posted.kind == EventKind.detectorChanged
     # build_event asdict()s a dataclass context, so plugins see a plain dict.
     assert posted.context == {
-        "detector_id": ApiDetectorKind.lowFreeDiskSpace,
+        "detector_id": DetectorKind.lowFreeDiskSpace,
         "is_active": True,
         "is_enabled": True,
     }

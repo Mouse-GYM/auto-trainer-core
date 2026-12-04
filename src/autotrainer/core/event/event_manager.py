@@ -2,11 +2,8 @@ import atexit
 import threading
 import time
 from threading import Thread
-from datetime import datetime
 from queue import Queue, Empty
-from typing import Optional, List, Any
-
-from autotrainer.api import ApiEventDict
+from typing import Optional, List
 
 from autotrainer.core.logging import get_verbose_logger
 from autotrainer.core.project import ProjectInfo
@@ -177,45 +174,15 @@ class EventManager:
         if cls_inst is self:
             self._remove_cls_instance()
 
-    def post_event_content(self, kind: int, data: Optional[Any] = None, when: Optional[datetime] = None,
-                           index: int = None):
-        """
-        Add an event info instance to the event manager output queue.  This is a convenience method that creates an
-        EventInfo object and optionally populates timestamp related fields as the time this method is called.  If timing
-        information is critical, those arguments should be explicitly set, or `post_event()` should be used with a
-        preconstructed `EventInfo` instance with the desired timestamp fields.
-
-        Args:
-            kind: See EventInfo.kind for a detailed description.
-            data: See EventInfo.kind for a detailed description.
-            when: See EventInfo.kind for a detailed description.
-            index: See EventInfo.kind for a detailed description.
-
-        """
-        info = EventInfo(kind,
-                         when=datetime.now() if when is None else when,
-                         index=time.perf_counter_ns() if index is None else index,
-                         context=data)
-
-        self.post_event(info)
-
-    def post_api_event(self, event: ApiEventDict) -> None:
-        """Post a ``build_event()``-constructed :class:`ApiEventDict`.
-
-        The event's own ``when``/``index`` are intentionally ignored; ``post_event_content`` re-stamps
-        them at post time so timing reflects when the event was posted, not when it was built.
-        """
-        self.post_event_content(event["kind"], data=event["context"])
-
     def post_event(self, info: EventInfo):
         """
         Posts an event info instance to the event manager.
 
+        Build `info` with `build_event(kind, payload)`, which stamps `when` and `index` at build time.  When the event
+        happened before it is posted, set those fields with `dataclasses.replace(info, when=..., index=...)`.
+
         Args:
-            info:
-
-        Returns:
-
+            info: the event to post.
         """
         if info is None:
             # "~paranoid" check but that will prevent the non-desired stop of the work thread.

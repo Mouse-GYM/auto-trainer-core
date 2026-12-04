@@ -1,7 +1,7 @@
 from typing import Optional
 
 import pytest
-from autotrainer.api import ApiEventKind
+from autotrainer.core.event import EventKind
 
 from autotrainer.core.analysis.boards_hardware_reset_detector import BoardsHardwareResetDetector
 from autotrainer.core.analysis.detector import BaseDetector
@@ -49,17 +49,17 @@ def test_alarm_changed_counts(system_fault_alarm, mock_event_manager):
     system_fault_alarm.register_sub_detector("det1", det1)
     system_fault_alarm.register_sub_detector("det2", det2)
     assert det1.running and det2.running
-    assert not has_api_event_kind(ApiEventKind.alarmChanged)  # ensure not present before start
+    assert not has_api_event_kind(EventKind.alarmChanged)  # ensure not present before start
     # Now:
     det1.is_engaged = True
     assert det1.is_engaged  # obv
     assert system_fault_alarm.is_engaged  # hopefully
-    assert has_api_event_kind(ApiEventKind.alarmChanged), "should see alarmChanged"
+    assert has_api_event_kind(EventKind.alarmChanged), "should see alarmChanged"
     assert len(engaged_reasons_changed) == 1
     mock_event_manager.reset_mock()
-    assert not has_api_event_kind(ApiEventKind.alarmChanged)  # ensure well reset
+    assert not has_api_event_kind(EventKind.alarmChanged)  # ensure well reset
     det2.is_engaged = True
-    assert not has_api_event_kind(ApiEventKind.alarmChanged), "alarmChanged should not be reemitted"
+    assert not has_api_event_kind(EventKind.alarmChanged), "alarmChanged should not be reemitted"
     assert system_fault_alarm.engaged_reasons == ["det1", "det2"], "but engaged_reasons should be updated"
     assert len(engaged_reasons_changed) == 2
     engaged_reasons_changed.clear()
@@ -69,13 +69,13 @@ def test_alarm_changed_counts(system_fault_alarm, mock_event_manager):
     assert not system_fault_alarm.is_engaged
     assert system_fault_alarm.engaged_reasons == [], "engaged_reasons should be updated"
     assert len(engaged_reasons_changed) == 1
-    assert has_api_event_kind(ApiEventKind.alarmChanged)
+    assert has_api_event_kind(EventKind.alarmChanged)
     engaged_reasons_changed.clear()
     mock_event_manager.reset_mock()
     # Now, execute a new check_state()
     system_fault_alarm.check_state()
     assert system_fault_alarm.is_engaged  # back engaged given det1 + det2 are still engaged.
-    assert has_api_event_kind(ApiEventKind.alarmChanged)
+    assert has_api_event_kind(EventKind.alarmChanged)
     assert len(engaged_reasons_changed) == 1
     assert system_fault_alarm.engaged_reasons == ["det1", "det2"], "still both"
     engaged_reasons_changed.clear()
@@ -85,7 +85,7 @@ def test_alarm_changed_counts(system_fault_alarm, mock_event_manager):
     assert not det1.is_engaged
     assert system_fault_alarm.is_engaged  # still
     assert system_fault_alarm.engaged_reasons == ["det2"]
-    assert not has_api_event_kind(ApiEventKind.alarmChanged), "alarmChanged should not be reemitted"
+    assert not has_api_event_kind(EventKind.alarmChanged), "alarmChanged should not be reemitted"
     assert len(engaged_reasons_changed) == 1
     engaged_reasons_changed.clear()
     mock_event_manager.reset_mock()
@@ -93,7 +93,7 @@ def test_alarm_changed_counts(system_fault_alarm, mock_event_manager):
     det2.is_engaged = False
     assert not system_fault_alarm.is_engaged, "system fault should now be disengaged"
     assert system_fault_alarm.engaged_reasons == []
-    assert has_api_event_kind(ApiEventKind.alarmChanged), (
+    assert has_api_event_kind(EventKind.alarmChanged), (
         "alarmChanged should have been reemitted"
     )
     assert len(engaged_reasons_changed) == 1
