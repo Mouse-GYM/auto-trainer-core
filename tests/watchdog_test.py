@@ -1,3 +1,5 @@
+import math
+import threading
 from typing import Optional
 
 import pytest
@@ -159,3 +161,21 @@ def test_item_custom_config_with_monitor(watchdog_mon, override_delay):
     det = mon.get_sub_detector(watch1.__name__)
     assert det is not None
     assert det.config.override_timeout_trigger_delay == override_delay
+
+
+def test_log_stack_on_engaged(watchdog_mon, caplog):
+    mon = watchdog_mon
+    def watch1():
+        return -math.inf
+
+    engaged = threading.Event()
+    def on_prop_changed(name, value, old):
+        if name == mon.IS_ENGAGED and value:
+            engaged.set()
+
+    mon.property_changed += on_prop_changed
+    cur_thread = threading.current_thread()
+    mon.register_watchdog(watch1.__name__, watch1, monitored_thread=cur_thread)
+    mon.check_state(force=True)
+    assert engaged.wait(3)  # should be fast
+    assert f"watch1 thread {cur_thread.name} stack" in caplog.text

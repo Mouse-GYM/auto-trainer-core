@@ -101,3 +101,21 @@ class WatchdogMonitor(GroupBaseDetector[WatchdogConfig, WatchdogItemDetector]):
     def watchdog_items(self) -> List[WatchdogItemDetector]:
         with self._lock:
             return [ctx.detector for ctx in self._sub_detectors.values()]
+
+    def _check_state(self, *, force: bool=False) -> Optional[float]:
+        prev_engaged = [det.name for det in self.watchdog_items if det.is_engaged]
+        try:
+            return super()._check_state(force=force)
+        finally:
+            new_engaged = [det for det in self.watchdog_items if det.is_engaged]
+            for det in new_engaged:
+                if det.name in prev_engaged:
+                    continue
+                for th in threading.enumerate():
+                    if th == det.monitored_thread:
+                        frames = sys._current_frames()
+                        frame = frames.get(th.ident)  # noqa
+                        if frame is not None:
+                            lines = traceback.format_stack(frame, limit=10)
+                            logger.info("%s thread %s stack (%s / %s):\n%s",
+                                         det.name, th.name, th.ident, th.native_id, "".join(lines))
