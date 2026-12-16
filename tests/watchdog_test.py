@@ -3,10 +3,12 @@ import threading
 from typing import Optional
 
 import pytest
+import yaml
 
-from autotrainer.core import get_perf_now
+from autotrainer.core import get_perf_now, SystemConfigurationLoader
 from autotrainer.core.analysis.watchdog_monitor import WatchdogMonitor
-from autotrainer.core.configuration.watchdog_config import WatchdogItemDetectorConfig
+from autotrainer.core.configuration import SystemConfigurationDumper
+from autotrainer.core.configuration.watchdog_config import WatchdogItemDetectorConfig, WatchdogConfig
 from autotrainer.core.testing import increase_simulate_perf_now
 
 
@@ -160,7 +162,7 @@ def test_item_custom_config_with_monitor(watchdog_mon, override_delay):
     mon.register_watchdog(watch1.__name__, watch1)
     det = mon.get_sub_detector(watch1.__name__)
     assert det is not None
-    assert det.config.override_timeout_trigger_delay == override_delay
+    assert det.effective_timeout_trigger_delay == override_delay
 
 
 def test_log_stack_on_engaged(watchdog_mon, caplog):
@@ -180,3 +182,49 @@ def test_log_stack_on_engaged(watchdog_mon, caplog):
     assert engaged.wait(3)  # should be fast
     assert f"watch1 thread {cur_thread.name} stack" in caplog.text
 
+
+
+@pytest.mark.parametrize("bad", [-math.inf, -1, 0, math.inf, math.nan])
+def test_invalid_config_timeout_trigger(bad):
+    with pytest.raises(ValueError, match="invalid timeout_trigger_delay:"):
+        WatchdogConfig(timeout_trigger_delay=bad)
+
+
+@pytest.mark.parametrize("bad", [-math.inf, -1, 0, math.inf, math.nan])
+def test_invalid_config_override_timeout_trigger(bad):
+    with pytest.raises(ValueError, match="invalid watchdog trigger delay for"):
+        WatchdogConfig(items_override_trigger_delay=dict(foo=bad))
+
+
+def test_dump_config_keeps_item_override():
+    cfg = WatchdogConfig()
+    cfg.items_override_trigger_delay["foo_bar"] = 30
+    cfg.items_override_trigger_delay["fooBarBaz"] = 50
+    txt = yaml.dump(cfg, Dumper=SystemConfigurationDumper)
+    after = yaml.load(txt, Loader=SystemConfigurationLoader)
+    assert isinstance(after, WatchdogConfig)
+    assert after == cfg
+    xp = dict(foo_bar=30, fooBarBaz=50)
+    assert after.items_override_trigger_delay == xp  # particularly
+
+
+def test_watchdog_item_effective_timeout(watchdog_mon):
+    mon = watchdog_mon
+    mon_cfg = mon.config
+    def w1():
+        return 0
+    mon.register_watchdog("w1", w1)
+    det = mon.get_sub_detector("w1")
+    assert det is not None
+    #
+    assert det.effective_timeout_trigger_delay == mon_cfg.timeout_trigger_delay
+    #
+    mon_cfg.items_override_trigger_delay["w1"] = 88
+    assert det.effective_timeout_trigger_delay == 88
+    #
+    det.config.override_timeout_trigger_delay = 3
+    assert det.effective_timeout_trigger_delay == 88, \
+        "the monitor items_override dict overrides the possible detector config override value"
+    #
+    del mon_cfg.items_override_trigger_delay["w1"]
+    assert det.effective_timeout_trigger_delay == 3
