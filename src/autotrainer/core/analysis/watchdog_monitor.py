@@ -1,4 +1,8 @@
+import enum
 import math
+import sys
+import threading
+import traceback
 from typing import Optional, Callable, Dict, List
 
 from autotrainer.core import get_perf_now, get_verbose_logger
@@ -10,6 +14,15 @@ logger = get_verbose_logger(__name__)
 
 
 WatchdogEvaluatePerfCounterT = Callable[[], Optional[float]]
+
+
+class WatchdogItems(str, enum.Enum):
+
+    MAIN_UI_THREAD = "main_ui_thread"
+    DEVICE_READER = "device_reader"
+    DEVICE_WRITER = "device_writer"
+    POSE_PROCESS = "pose_process"
+    POSE_DATA_MONITOR_PROC = "pose_data_monitor_proc"
 
 
 class WatchdogItemDetector(BaseDetector[WatchdogItemDetectorConfig]):
@@ -24,10 +37,14 @@ class WatchdogItemDetector(BaseDetector[WatchdogItemDetectorConfig]):
         name: str,
         perf_c_getter: WatchdogEvaluatePerfCounterT,
         watchdog_mon: "WatchdogMonitor",
+        *,
+        config: Optional[WatchdogItemDetectorConfig] = None,
+        monitored_thread: Optional[threading.Thread] = None
     ):
-        super().__init__(name=name)
+        super().__init__(name=name, config=config)
         self._perf_c_getter = perf_c_getter
         self._watchdog_mon = watchdog_mon
+        self.monitored_thread = monitored_thread
 
     def _check_state(self) -> Optional[float]:
         watch_perf_c = self._perf_c_getter()
@@ -58,8 +75,19 @@ class WatchdogMonitor(GroupBaseDetector[WatchdogConfig, WatchdogItemDetector]):
 
     _sub_detectors: Dict[str, WatchdogItemDetector]
 
-    def register_watchdog(self, name: str, getter: WatchdogEvaluatePerfCounterT):
-        watch = WatchdogItemDetector(name, getter, self)
+    def register_watchdog(
+        self,
+        name: str,
+        getter: WatchdogEvaluatePerfCounterT,
+        *,
+        config: Optional[WatchdogItemDetectorConfig] = None,
+        monitored_thread: Optional[threading.Thread] = None,
+    ):
+        watch = WatchdogItemDetector(name, getter, self, config=config, monitored_thread=monitored_thread)
+        item_threshold = self._config.items_override_trigger_delay.get(name)
+        if item_threshold is not None:
+            logger.verbose("overriding timeout_trigger_delay to %s", item_threshold)
+            watch.config.override_timeout_trigger_delay = item_threshold
         self.register_sub_detector(name, watch)
 
     def unregister_watchdog(self, name: str):

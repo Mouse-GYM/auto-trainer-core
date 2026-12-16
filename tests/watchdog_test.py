@@ -4,6 +4,7 @@ import pytest
 
 from autotrainer.core import get_perf_now
 from autotrainer.core.analysis.watchdog_monitor import WatchdogMonitor
+from autotrainer.core.configuration.watchdog_config import WatchdogItemDetectorConfig
 from autotrainer.core.testing import increase_simulate_perf_now
 
 
@@ -132,3 +133,29 @@ def test_without_allow_resume(watchdog_mon):
     det.config.allow_autoresume_on_cleared = True
     mon_check()
     assert not det.is_engaged and not mon.is_engaged and mon.engaged_watchdogs == []
+
+
+@pytest.mark.parametrize("provided", [None, 15, 60])
+def test_watch_item_custom_config(watchdog_mon, provided):
+    mon = watchdog_mon
+    def watch1():
+        return 0
+
+    cfg = None if provided is None else WatchdogItemDetectorConfig(override_timeout_trigger_delay=provided)
+    mon.register_watchdog(watch1.__name__, watch1, config=cfg)
+    det = mon.get_sub_detector(watch1.__name__)
+    assert det is not None
+    assert det.config.override_timeout_trigger_delay == provided
+
+
+@pytest.mark.parametrize("override_delay", [5, 60])
+def test_item_custom_config_with_monitor(watchdog_mon, override_delay):
+    mon = watchdog_mon
+    def watch1():
+        return 0
+
+    mon.config.items_override_trigger_delay[watch1.__name__] = override_delay
+    mon.register_watchdog(watch1.__name__, watch1)
+    det = mon.get_sub_detector(watch1.__name__)
+    assert det is not None
+    assert det.config.override_timeout_trigger_delay == override_delay
