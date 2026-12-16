@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime
+import enum
 import yaml
 
 from autotrainer.core.logging import get_verbose_logger
@@ -37,6 +38,11 @@ class SystemConfigurationLoader(yaml.SafeLoader):
 
 class SystemConfigurationDumper(yaml.SafeDumper):
     """Dedicated yaml dumper for SystemConfiguration"""
+
+
+SystemConfigurationDumper.add_multi_representer(
+    enum.Enum, lambda dumper, data: dumper.represent_data(data.value))
+
 
 
 class SystemConfigurationSafeLoader(SystemConfigurationLoader):
