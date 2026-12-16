@@ -179,3 +179,4 @@ def test_log_stack_on_engaged(watchdog_mon, caplog):
     mon.check_state(force=True)
     assert engaged.wait(3)  # should be fast
     assert f"watch1 thread {cur_thread.name} stack" in caplog.text
+
