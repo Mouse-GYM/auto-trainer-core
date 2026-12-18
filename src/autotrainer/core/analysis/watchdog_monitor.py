@@ -67,6 +67,9 @@ class WatchdogItemDetector(BaseDetector[WatchdogItemDetectorConfig]):
 
     @property
     def effective_timeout_trigger_delay(self) -> float:
+        """Seconds. The first that is set wins: the monitor's per-item override (items_override_trigger_delay), then
+        this item's own config (override_timeout_trigger_delay), then the monitor's global timeout_trigger_delay.
+        Read at every check, so a configuration assigned to the monitor later applies to items already registered."""
         mon_config = self._watchdog_mon.config
         timeout = mon_config.items_override_trigger_delay.get(self._name)
         if timeout is None:
