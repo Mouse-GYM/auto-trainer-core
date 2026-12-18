@@ -266,11 +266,8 @@ def make_decamelize_constructor(cls: Type[ConfigItemCls]):
 
     def constructor(loader: SystemConfigurationLoader, node: yaml.nodes.MappingNode) -> ConfigItemCls:
         content = loader.construct_mapping(node, deep=True)
-        output_content = {}
-        # only decamelize keys:
-        for key, value in content.items():
-            output_content[humps.decamelize(key)] = value
-        content = output_content
+        # all mapping keys, nested ones included (the item names under itemsOverrideTriggerDelay); never values
+        content = humps.decamelize(content)
         # "decamelized" names are here after checked against field names
         if loader.safe_load:
             names = [f.name for f in dataclasses.fields(cls)]
