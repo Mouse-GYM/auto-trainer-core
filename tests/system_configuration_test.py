@@ -1,6 +1,7 @@
 import copy
 import dataclasses
 import datetime
+import enum
 import io
 import logging
 import math
@@ -563,3 +564,30 @@ def test_bad_confidence_thresholds(bad_value, param):
     kw[param] = value
     cfg = InferenceConfiguration(**kw)
     assert getattr(cfg, param) == value
+
+
+class TestRepresentEnum:
+
+    class E1(enum.Enum):
+        VAL1 = "val1"
+
+    class E2(str, enum.Enum):
+        V1 = "v1"
+
+    class E3(int, enum.Enum):
+        X = 0
+
+    @pytest.mark.parametrize("e_val", [E1.VAL1, E2.V1, E3.X])
+    def test_value_is_used(self, e_val):
+        txt = yaml.dump({
+            e_val: "foo",
+            "bar": e_val,
+            "list": [e_val],
+        }, Dumper=SystemConfigurationDumper)
+        d = yaml.load(txt, yaml.Loader)
+        assert d == {
+            e_val.value: "foo",
+            "bar": e_val.value,
+            "list": [e_val.value],
+        }
+

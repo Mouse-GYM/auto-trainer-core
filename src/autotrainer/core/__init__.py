@@ -249,6 +249,7 @@ ConfigItemCls = TypeVar("ConfigItemCls")
 def make_camelize_representer(section_name: str):
 
     def representer(dumper: yaml.SafeDumper, obj):
+        # nb: only camelize field/obj names/keys:
         return dumper.represent_mapping(section_name, {
             humps.camelize(field.name): getattr(obj, field.name)
             for field in dataclasses.fields(obj)
@@ -265,7 +266,8 @@ def make_decamelize_constructor(cls: Type[ConfigItemCls]):
 
     def constructor(loader: SystemConfigurationLoader, node: yaml.nodes.MappingNode) -> ConfigItemCls:
         content = loader.construct_mapping(node, deep=True)
-        content = humps.decamelize(content)  # decamelize first,
+        # all mapping keys, nested ones included (the item names under itemsOverrideTriggerDelay); never values
+        content = humps.decamelize(content)
         # "decamelized" names are here after checked against field names
         if loader.safe_load:
             names = [f.name for f in dataclasses.fields(cls)]

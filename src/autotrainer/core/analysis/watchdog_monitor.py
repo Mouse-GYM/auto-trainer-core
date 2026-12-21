@@ -53,17 +53,30 @@ class WatchdogItemDetector(BaseDetector[WatchdogItemDetectorConfig]):
         else:
             p_now = get_perf_now()
             age = p_now - watch_perf_c
-            timeout = self._config.override_timeout_trigger_delay
-            if timeout is None:
-                timeout = self._watchdog_mon.config.timeout_trigger_delay
+            timeout = self.effective_timeout_trigger_delay
             engaged = age > timeout
             if engaged and not self._is_engaged:
-                self._logger.error("watchdog %s timed out: age=%.1fs ; p_now=%.1f timeout_trigger_delay=%.1f",
-                             self._name, age, p_now, timeout)
+                self._logger.error(
+                    "watchdog %s timed out: age=%.1fs ; p_now=%.1f timeout_trigger_delay=%.1f",
+                    self._name, age, p_now, timeout)
             elif not engaged and self._is_engaged:
-                self._logger.notice("watchdog %s recovered from timed out", self._name)
+                self._logger.notice("watchdog %s recovered from timed out ; duration=%.1f",
+                                    self._name, p_now - self._engaged_perf_c)
         self.is_engaged = engaged
         return None
+
+    @property
+    def effective_timeout_trigger_delay(self) -> float:
+        """Seconds. The first that is set wins: the monitor's per-item override (items_override_trigger_delay), then
+        this item's own config (override_timeout_trigger_delay), then the monitor's global timeout_trigger_delay.
+        Read at every check, so a configuration assigned to the monitor later applies to items already registered."""
+        mon_config = self._watchdog_mon.config
+        timeout = mon_config.items_override_trigger_delay.get(self._name)
+        if timeout is None:
+            timeout = self._config.override_timeout_trigger_delay
+        if timeout is None:
+            timeout = mon_config.timeout_trigger_delay
+        return timeout
 
 
 class WatchdogMonitor(GroupBaseDetector[WatchdogConfig, WatchdogItemDetector]):
@@ -84,10 +97,6 @@ class WatchdogMonitor(GroupBaseDetector[WatchdogConfig, WatchdogItemDetector]):
         monitored_thread: Optional[threading.Thread] = None,
     ):
         watch = WatchdogItemDetector(name, getter, self, config=config, monitored_thread=monitored_thread)
-        item_threshold = self._config.items_override_trigger_delay.get(name)
-        if item_threshold is not None:
-            logger.verbose("overriding timeout_trigger_delay to %s", item_threshold)
-            watch.config.override_timeout_trigger_delay = item_threshold
         self.register_sub_detector(name, watch)
 
     def unregister_watchdog(self, name: str):
@@ -103,13 +112,13 @@ class WatchdogMonitor(GroupBaseDetector[WatchdogConfig, WatchdogItemDetector]):
             return [ctx.detector for ctx in self._sub_detectors.values()]
 
     def _check_state(self, *, force: bool=False) -> Optional[float]:
-        prev_engaged = [det.name for det in self.watchdog_items if det.is_engaged]
+        prev_engaged = set(det.name for det in self.watchdog_items if det.is_engaged)
         try:
             return super()._check_state(force=force)
         finally:
             new_engaged = [det for det in self.watchdog_items if det.is_engaged]
             for det in new_engaged:
-                if det.name in prev_engaged:
+                if det.name in prev_engaged or det.monitored_thread is None:
                     continue
                 for th in threading.enumerate():
                     if th == det.monitored_thread:
