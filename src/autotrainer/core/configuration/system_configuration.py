@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import shutil
 
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field, asdict, replace
 from datetime import datetime, time
 from enum import Enum
 from pathlib import Path
@@ -321,6 +321,24 @@ def add_repr(_tag, _cls):
 
 for tag, cls in _tag_2_cls.items():
     add_repr(tag, cls)
+
+
+_represent_watchdog_config_fields = make_camelize_representer("!WatchDogConfig")
+
+
+def _represent_watchdog_config(dumper: SystemConfigurationDumper, obj: WatchdogConfig):
+    # thresholds can be reassigned after construction: failing here fails dump_yaml() before save_file() opens the file
+    obj.validate()
+    # item names are snake_case in code and camelCase in the file; make_decamelize_constructor converts them back
+    overrides = {
+        humps.camelize(getattr(name, "value", name)): delay  # a WatchdogItems key: its value, not str(member)
+        for name, delay in obj.items_override_trigger_delay.items()
+    }
+    return _represent_watchdog_config_fields(dumper, replace(obj, items_override_trigger_delay=overrides))
+
+
+# replaces the generic representer the loop above registered for WatchdogConfig
+SystemConfigurationDumper.add_representer(WatchdogConfig, _represent_watchdog_config)
 
 
 add_behavior_configuration_representers(SystemConfigurationDumper)
