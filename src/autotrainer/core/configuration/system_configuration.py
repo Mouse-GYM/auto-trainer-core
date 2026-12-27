@@ -18,7 +18,8 @@ from autotrainer.core.logging import get_verbose_logger
 from . import GenericSafeLoader, SystemConfigurationLoader, SystemConfigurationDumper, SystemConfigurationSafeLoader, \
     time_from_iso
 from .alarm_detector import AlarmDetectorConfig
-from .autoclamp_evasion_config import AnimalEvasionAlarmConfig, AutoClampEvasionDetectorConfig
+from .autoclamp_evasion_config import AnimalEvasionAlarmConfig, AutoClampEvasionDetectorConfig, \
+    AutoClampSelfDisengageDetectorConfig
 from .boards_hardware_reset_detector_config import BoardsHardwareResetDetectorConfig
 from .free_disk_space_config import FreeDiskSpaceConfig
 from .watchdog_config import WatchdogConfig, WatchdogItemDetectorConfig
@@ -111,7 +112,7 @@ class SystemConfiguration:
 
     DEFAULT_PATH: ClassVar[Path] = DEFAULT_CONFIG_DIR.joinpath(f"{DEFAULT_NAME}.yaml")  # caller/user must expanduser() on it
 
-    version: int = 59
+    version: int = 60
 
     cameras: List[CameraConfiguration] = field(default_factory=list)
     hardware: HardwareConfiguration = field(default_factory=HardwareConfiguration)
@@ -307,6 +308,7 @@ _tag_2_cls = dict(
     AlarmDetectorConfig=AlarmDetectorConfig,
     AnimalEvasionAlarmConfig=AnimalEvasionAlarmConfig,
     AutoClampEvasionDetectorConfig=AutoClampEvasionDetectorConfig,
+    AutoClampSelfDisengageDetectorConfig=AutoClampSelfDisengageDetectorConfig,
     PersistenceConfiguration=PersistenceConfiguration,
     FreeDiskSpaceConfig=FreeDiskSpaceConfig,
     WatchDogConfig=WatchdogConfig,

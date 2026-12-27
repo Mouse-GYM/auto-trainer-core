@@ -591,3 +591,26 @@ class TestRepresentEnum:
             "list": [e_val.value],
         }
 
+
+def test_self_disengage_trigger_round_trip():
+    config = SystemConfiguration()
+    config.behavior.autoclamp_self_disengage_detector.self_disengage_trigger = 4
+
+    reloaded = SystemConfiguration.load_yaml(io.StringIO(config.dump_yaml()))
+
+    assert reloaded.behavior.autoclamp_self_disengage_detector.self_disengage_trigger == 4
+
+
+def test_version_59_file_gets_default_self_disengage_trigger():
+    config_text = SystemConfiguration().dump_yaml()
+    for current, older in (
+        (f"version: {SystemConfiguration.version}\n", "version: 59\n"),
+        ("  autoclampSelfDisengageDetector: !AutoClampSelfDisengageDetectorConfig\n", ""),
+        ("    selfDisengageTrigger: 1\n", ""),
+    ):
+        assert config_text.count(current) == 1
+        config_text = config_text.replace(current, older)
+
+    config = SystemConfiguration.load_yaml(io.StringIO(config_text))
+
+    assert config.behavior.autoclamp_self_disengage_detector.self_disengage_trigger == 1

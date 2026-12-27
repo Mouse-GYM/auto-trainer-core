@@ -11,6 +11,12 @@ class AutoClampEvasionDetectorConfig(DetectorConfig):
 
 
 @dataclasses.dataclass
+class AutoClampSelfDisengageDetectorConfig(DetectorConfig):
+    self_disengage_trigger: int = 1
+    # how many times the animal must break free of auto-clamp to engage the detector
+
+
+@dataclasses.dataclass
 class AnimalEvasionAlarmConfig(AlarmDetectorConfig):
 
     use: bool = True

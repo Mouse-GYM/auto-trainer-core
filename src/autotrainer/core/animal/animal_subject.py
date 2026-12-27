@@ -59,7 +59,7 @@ class AnimalPelletCounts:
 class _AnimalSubject:
     """A subject in an animal experiment."""
 
-    version: int = 3
+    version: int = 4
 
     name: str = ""
     id: str = None   # handled in post_init
@@ -78,6 +78,7 @@ class _AnimalSubject:
     target_y_limit: Optional[float] = None  # in DCS
 
     autoclamp_evasion_pellets_consumed: int = 0
+    autoclamp_self_disengage_count: int = 0
 
     def __post_init__(self):
         if self.id is None:
@@ -148,6 +149,7 @@ class AnimalSubject(_AnimalSubject):
                 else:
                     pellet_counts_day_date = datetime.datetime.strptime(count_day_date_str, _date_format).date()
                 autoclamp_evasion_pellets_consumed = data.pop("autoclampEvasionPelletsConsumed", 0)
+                autoclamp_self_disengage_count = data.pop("autoclampSelfDisengageCount", 0)
                 animal = cls(
                     id=data.pop("id"),
                     name=data.pop("name"),
@@ -164,6 +166,7 @@ class AnimalSubject(_AnimalSubject):
                     pellet_counts_day=AnimalPelletCounts(**pellet_counts_day_dct),
                     pellet_counts_total=AnimalPelletCounts(**pellet_counts_total_dct),
                     autoclamp_evasion_pellets_consumed=autoclamp_evasion_pellets_consumed,
+                    autoclamp_self_disengage_count=autoclamp_self_disengage_count,
                 )
             except Exception as err:
                 logger.error("Error loading animal subject from %s: %s", file_path, err)
@@ -220,6 +223,7 @@ class AnimalSubject(_AnimalSubject):
             "pelletCountsDay": dataclasses.asdict(self.pellet_counts_day),
             "pelletCountsTotal": dataclasses.asdict(self.pellet_counts_total),
             "autoclampEvasionPelletsConsumed": self.autoclamp_evasion_pellets_consumed,
+            "autoclampSelfDisengageCount": self.autoclamp_self_disengage_count,
         }
         xyz = Offset3DTuple(self.pellet_x, self.pellet_y, self.pellet_z)
         logger.debug("Saving %s to %s ; xyz=%s", self.name, file_path.as_posix(), xyz.humanize())

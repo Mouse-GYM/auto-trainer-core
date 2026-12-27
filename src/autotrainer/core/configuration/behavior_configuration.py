@@ -9,7 +9,7 @@ import yaml
 
 from autotrainer.core.logging import get_verbose_logger
 from .animal_presence_configuration import GlobalAnimalPresenceConfig
-from .autoclamp_evasion_config import AutoClampEvasionDetectorConfig
+from .autoclamp_evasion_config import AutoClampEvasionDetectorConfig, AutoClampSelfDisengageDetectorConfig
 from .external_doors_monitor_configuration import ExternalDoorsAlarmConfig
 from .presence_detection_configuration import PresenceDetectionConfig
 from .presence_in_cage_config import PresenceInCageAlarmConfig
@@ -255,6 +255,7 @@ class _BehaviorConfiguration:
     home_on_excessive_drift_distance: HomeOnExcessiveDriftDistanceConfiguration = field(default_factory=HomeOnExcessiveDriftDistanceConfiguration)
     cage_cleaning: CageCleaningConfig = field(default_factory=CageCleaningConfig)
     autoclamp_evasion_detector: AutoClampEvasionDetectorConfig = field(default_factory=AutoClampEvasionDetectorConfig)
+    autoclamp_self_disengage_detector: AutoClampSelfDisengageDetectorConfig = field(default_factory=AutoClampSelfDisengageDetectorConfig)
     animal_sleep_window: TimePeriod = field(default_factory=AnimalSleepWindow)
 
     @classmethod
