@@ -17,6 +17,7 @@ from .alarm_detector import AlarmDetector
 from .animal_evasion_alarm import AnimalEvasionAlarm
 from .animal_thrash_alarm import AnimalThrashAlarm
 from .autoclamp_evasion_detector import AutoClampEvasionDetector
+from .autoclamp_self_disengage_detector import AutoClampSelfDisengageDetector
 from .boards_hardware_reset_detector import BoardsHardwareResetDetector
 from .device_comm_alarm import DeviceCommAlarm
 from .presence_in_cage_alarm import PresenceInCageAlarm
@@ -117,8 +118,10 @@ class SensorAnalysis(ObservableObject):
             loadcell_detector=self._load_cell_monitor,
             headbar_detector=self._headbar_pressure_monitor,
         )
+        self._autoclamp_self_disengage_detector = AutoClampSelfDisengageDetector()
         self._animal_evasion_alarm = AnimalEvasionAlarm()
         self._animal_evasion_alarm.register_sub_detector("autoclamp_evasion", self._autoclamp_evasion_detector)
+        self._animal_evasion_alarm.register_sub_detector("autoclamp_self_disengage", self._autoclamp_self_disengage_detector)
 
         alarm_mon = self._alarm_monitor = EmergencyAlarmMonitor()
         #  dynamically handled alarm sub-monitors:
@@ -149,6 +152,7 @@ class SensorAnalysis(ObservableObject):
             self._external_doors_alarm,
             self._animal_thrash_alarm,
             self._autoclamp_evasion_detector,
+            self._autoclamp_self_disengage_detector,
             self._animal_evasion_alarm,
             # system-fault detectors:
             self._watchdog_monitor,
@@ -291,6 +295,10 @@ class SensorAnalysis(ObservableObject):
     @property
     def autoclamp_evasion_detector(self) -> AutoClampEvasionDetector:
         return self._autoclamp_evasion_detector
+
+    @property
+    def autoclamp_self_disengage_detector(self) -> AutoClampSelfDisengageDetector:
+        return self._autoclamp_self_disengage_detector
 
     @property
     def animal_evasion_alarm(self) -> AnimalEvasionAlarm:

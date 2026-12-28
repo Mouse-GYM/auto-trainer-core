@@ -34,6 +34,7 @@ class DetectorKind(IntEnum):
 
     # Training Issues (non-emergency)
     animalAutoClampEvasion = 701
+    animalAutoClampSelfDisengage = 702
 
     # Animal Welfare (non-emergency)
     animalLowPelletsConsumedPerDay = 801

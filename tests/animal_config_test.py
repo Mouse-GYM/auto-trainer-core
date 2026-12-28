@@ -1,4 +1,5 @@
 import dataclasses
+import json
 
 from autotrainer.core import AnimalSubject
 from autotrainer.core.animal.animal_subject import AnimalPelletCounts
@@ -52,3 +53,16 @@ def test_save_load(tmp_path):
         animal2 = AnimalSubject.from_file(dest)
         assert animal == animal2, f"attribute {k} is not correctly saved/loaded"
         assert to_pure_dict(animal) == to_pure_dict(animal2)
+
+
+def test_load_file_without_self_disengage_count(tmp_path):
+    dest = tmp_path.joinpath("animal.json")
+    AnimalSubject(name="animal1", autoclamp_self_disengage_count=2).to_file(dest)
+    data = json.loads(dest.read_text())
+    assert data.pop("autoclampSelfDisengageCount") == 2
+    dest.write_text(json.dumps(data))
+
+    animal = AnimalSubject.from_file(dest)
+
+    assert animal is not None
+    assert animal.autoclamp_self_disengage_count == 0
