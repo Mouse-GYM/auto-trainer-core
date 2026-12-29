@@ -319,7 +319,7 @@ from .configuration import SystemConfiguration, BehaviorConfiguration, CameraCon
 
 from .message import MessageHandler, SystemMessageHandler
 from .analysis import SensorAnalysis
-from .analysis import LoadCellMonitor, HeadbarPressureMonitor
+from .analysis import LoadCellMonitor, HeadbarPressureMonitor, HeadbarSwitchMonitor
 
 from .event.event_info import EventInfo
 from .event.event_manager_plugin import EventManagerPlugin
