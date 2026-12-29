@@ -13,13 +13,14 @@ import logging
 import os
 import subprocess
 import threading
-from typing import Any, Callable, Mapping, Optional, Union, Iterator
+from typing import Any, Callable, List, Mapping, Optional, Union, Iterator
 from unittest import mock
 
 import pytest
 
 import autotrainer.core
 from autotrainer.core import EventInfo, EventManager, ProjectInfo
+from autotrainer.core.analysis.head_fix_measurement import HeadFixMeasurement
 from autotrainer.core.event import event_manager
 from autotrainer.core.multiproc import DaemonTimer
 
@@ -162,6 +163,29 @@ def get_api_event_context(kind) -> Optional[Mapping[str, Any]]:
         if info.kind == kind:
             return info.context
     return None
+
+
+
+def feed_headbar_switch(receive: Callable[[List[HeadFixMeasurement]], None], closed: bool, start: float, *,
+                        duration: float = 1.2, interval: float = 0.012, batch_size: int = 10) -> float:
+    """Feeds readings of one switch value from start, as the rig sends them; returns the last reading's time.
+
+    receive is a HeadbarSwitchMonitor's update or a SensorAnalysis's measurements_received. The default duration
+    covers a full window and a batch more, so the monitor ends holding only this value, and a change it makes is
+    timed at start.
+    """
+    # each time computed from start, not by adding up intervals, stays exact enough for the tests' comparisons
+    times = []
+    idx = 0
+    while idx * interval < duration:
+        times.append(start + idx * interval)
+        idx += 1
+    for first in range(0, len(times), batch_size):
+        receive([
+            HeadFixMeasurement(timestamp=int(round(perf_c * 1e9)), switch=closed)
+            for perf_c in times[first:first + batch_size]
+        ])
+    return times[-1]
 
 
 @pytest.fixture(autouse=True)

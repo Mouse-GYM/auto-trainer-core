@@ -6,8 +6,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional, List, Tuple, IO
 
-import numpy
-
 from autotrainer.core.logging import get_verbose_logger
 from autotrainer.core.project import ProjectInfo, ProjectInterval
 from autotrainer.core.perf_monitor import PerfMonitor
@@ -26,6 +24,7 @@ from ..message.audio_spectrum_message import AudioSpectrumMessage
 from .head_fix_measurement import HeadFixMeasurement
 from .audio_spectrum_monitor import AudioSpectrumThrashMonitor
 from .headbar_pressure_monitor import HeadbarPressureMonitor
+from .headbar_switch_monitor import HeadbarSwitchMonitor
 from .load_cell_monitor import LoadCellMonitor
 from .load_cell_tare_monitor import LoadCellTareMonitor
 from .alarm_monitor import EmergencyAlarmMonitor, EmergencyReason
@@ -70,7 +69,7 @@ class SensorAnalysis(ObservableObject):
         self._headbar_pressure_monitor = HeadbarPressureMonitor()
 
         # The digital i/o switch on the headbar.
-        self._is_headbar_switch_engaged = False
+        self._headbar_switch_monitor = HeadbarSwitchMonitor()
 
         self._tare_detector = LoadCellTareMonitor()
         self._tare_callback = None
@@ -118,7 +117,9 @@ class SensorAnalysis(ObservableObject):
             loadcell_detector=self._load_cell_monitor,
             headbar_detector=self._headbar_pressure_monitor,
         )
-        self._autoclamp_self_disengage_detector = AutoClampSelfDisengageDetector()
+        self._autoclamp_self_disengage_detector = AutoClampSelfDisengageDetector(
+            headbar_switch_monitor=self._headbar_switch_monitor,
+        )
         self._animal_evasion_alarm = AnimalEvasionAlarm()
         self._animal_evasion_alarm.register_sub_detector("autoclamp_evasion", self._autoclamp_evasion_detector)
         self._animal_evasion_alarm.register_sub_detector("autoclamp_self_disengage", self._autoclamp_self_disengage_detector)
@@ -233,6 +234,15 @@ class SensorAnalysis(ObservableObject):
         return self._headbar_pressure_monitor
 
     @property
+    def headbar_switch_monitor(self) -> HeadbarSwitchMonitor:
+        return self._headbar_switch_monitor
+
+    @property
+    def is_headbar_switch_engaged(self) -> bool:
+        # auto-trainer's Analysis view reads this; it lets core ship before the app moves to headbar_switch_monitor.
+        return self._headbar_switch_monitor.is_engaged
+
+    @property
     def load_cell_tare_monitor(self) -> LoadCellTareMonitor:
         return self._tare_detector
 
@@ -306,12 +316,6 @@ class SensorAnalysis(ObservableObject):
 
     #
 
-    @property
-    def is_headbar_switch_engaged(self):
-        # TODO - this signal is not currently encapsulated in an object for whatever analysis is needed like the others.
-        #  If it is used in the future, this should probably be refactored similar to the other sub-components.
-        return self._is_headbar_switch_engaged
-
     def stream_start(self):
         logger.verbose("SensorAnalysis: stream_start")
         self._perf_monitor.reset()
@@ -324,7 +328,10 @@ class SensorAnalysis(ObservableObject):
         if len(measurements) == 0:
             raise RuntimeError("Expected non-empty measurements list")
 
-        switch_vals: List[bool] = []
+        # First and with every reading, filtered weights included: the break-free detector then has this batch's
+        # switch state before anything reacts to this batch's load cell readings.
+        self._headbar_switch_monitor.update(measurements)
+
         pressure_vals: List[float] = []
 
         fh = self._record_file
@@ -346,7 +353,6 @@ class SensorAnalysis(ObservableObject):
         load_cell_cfg = load_cell_mon.config
 
         for m in measurements:
-            switch_vals.append(m.switch)
             pressure_vals.append(m.pressure)
 
             # NB: save all measurements to file
@@ -383,9 +389,6 @@ class SensorAnalysis(ObservableObject):
         # Headbar analog pressure monitor.
         first_measure = measurements[0]
         self._headbar_pressure_monitor.update(pressure_vals, first_measure.when, first_measure.timestamp)
-
-        # Headbar digital switch - no real implementation at this time.
-        self._is_headbar_switch_engaged = numpy.mean(switch_vals) > 0.5
 
         # Performance monitoring.
         self._perf_monitor.add_cycles(len(measurements))
